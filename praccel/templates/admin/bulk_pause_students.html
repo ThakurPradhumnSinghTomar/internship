@@ -1,0 +1,279 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script type="text/javascript" src="{% static 'admin/js/vendor/jquery/jquery.min.js' %}"></script>
+    <script type="text/javascript" src="{% static 'admin/js/jquery.init.js' %}"></script>
+    <script type="text/javascript" src="{% static 'admin/js/core.js' %}"></script>
+    <script type="text/javascript" src="{% static 'admin/js/admin/RelatedObjectLookups.js' %}"></script>
+    <script type="text/javascript" src="{% static 'admin/js/actions.js' %}"></script>
+    <script type="text/javascript" src="{% static 'admin/js/SelectBox.js' %}"></script>
+    <script type="text/javascript" src="{% static 'admin/js/SelectFilter2.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <div class="module">
+        <h2>{{ title }}</h2>
+
+        <form method="get" class="filter-form">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Filter Students</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 form-group">
+                            {{ form.name_or_username.label_tag }}
+                            {{ form.name_or_username }}
+                        </div>
+                        <div class="col-md-3 form-group">
+                            {{ form.standard.label_tag }}
+                            {{ form.standard }}
+                        </div>
+                        <div class="col-md-3 form-group">
+                            {{ form.school.label_tag }}
+                            {{ form.school }}
+                        </div>
+                        <div class="col-md-3 form-group">
+                            {{ form.pause_status.label_tag }}
+                            {{ form.pause_status }}
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">Apply Filters</button>
+                            <a href="{% url 'admin:bulk_pause_students' %}" class="btn btn-secondary">Clear Filters</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <form method="post" id="bulk-pause-form" action="{% url 'admin:bulk_pause_students' %}">
+            {% csrf_token %}
+
+            <!-- Pass the filter parameters as hidden fields -->
+            {% for key, value in request.GET.items %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endfor %}
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Select Students</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        {% if is_filtered %}
+                            {% if students_exist %}
+                                <div class="student-list-container">
+                                    {{ form.students }}
+                                </div>
+                                <p class="mt-2 text-muted">
+                                    <strong>{{ form.students.queryset.count }}</strong> students found matching the selected filters.
+                                </p>
+                                <div class="mt-2">
+                                    <small class="text-muted">{{ form.students.help_text }}</small>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="button" id="select-all" class="btn btn-sm btn-outline-secondary">Select All</button>
+                                    <button type="button" id="select-none" class="btn btn-sm btn-outline-secondary">Select None</button>
+                                    <span class="ml-3" id="selection-count">0 students selected</span>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info">
+                                    No students found matching the selected filters.
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            <div class="alert alert-info">
+                                Please apply filters above to display students.
+                            </div>
+                        {% endif %}
+                        {% if form.students.errors %}
+                            <div class="text-danger">{{ form.students.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if is_filtered and students_exist %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Action</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        {% for radio in form.action %}
+                        <div class="custom-control custom-radio custom-control-inline">
+                            {{ radio.tag }}
+                            <label class="custom-control-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+                            Apply to Selected Students
+                        </button>
+                        <a href="{% url 'admin:index' %}" class="btn btn-link ml-2">Cancel</a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<script type="text/javascript">
+        $(document).ready(function() {
+    // Handle a multiple select element in Django admin
+    // Django uses SelectFilter2.js which may transform the select into a different structure
+
+    // Update the selection count based on the actual select element
+    function updateCount() {
+        var count = 0;
+
+        // Check if using SelectFilter2 (Django admin's enhanced select UI)
+        if ($('.selector-available').length && $('.selector-chosen').length) {
+            // Count items in the "Chosen" box
+            count = $('.selector-chosen select option').length;
+        } else {
+            // Regular select element
+            count = $('#id_students option:selected').length;
+        }
+
+        $('#selection-count').text(count + ' student' + (count === 1 ? '' : 's') + ' selected');
+
+        // Enable/disable submit button based on selection
+        $('#submit-btn').prop('disabled', count === 0);
+    }
+
+    // Initial count (run after a slight delay to allow SelectFilter2 to initialize)
+    setTimeout(updateCount, 100);
+
+    // Listen for changes in selection using event delegation (works with both standard and filtered select)
+    $(document).on('change', '#id_students, .selector-available select, .selector-chosen select', function() {
+        setTimeout(updateCount, 50); // Small delay to ensure the UI is updated
+    });
+
+    // Custom monitoring for SelectFilter2 click events
+    $(document).on('click', '.selector-chooser a', function() {
+        setTimeout(updateCount, 50); // Update after the move animation
+    });
+
+    // Select all button - handle both standard and Django admin enhanced select
+    $('#select-all').click(function() {
+        if ($('.selector-available').length) {
+            // For SelectFilter2: Click the "Choose all" button
+            $('.selector-chooser .selector-add-all-link').click();
+        } else {
+            // For standard select
+            $('#id_students option').prop('selected', true);
+        }
+        setTimeout(updateCount, 50);
+    });
+
+    // Select none button
+    $('#select-none').click(function() {
+        if ($('.selector-chosen').length) {
+            // For SelectFilter2: Click the "Remove all" button
+            $('.selector-chooser .selector-remove-all-link').click();
+        } else {
+            // For standard select
+            $('#id_students option').prop('selected', false);
+        }
+        setTimeout(updateCount, 50);
+    });
+
+    // Custom monitoring for the Django admin filter selection actions
+    $(document).on('click', '.selector-chooseall, .selector-clearall', function() {
+        setTimeout(updateCount, 50);
+    });
+
+    // Confirmation before submit using AJAX
+    $('#bulk-pause-form').on('submit', function(e) {
+        e.preventDefault();  // Prevent default form submission
+
+        // Get selected options count
+        var count = 0;
+        if ($('.selector-chosen').length) {
+            count = $('.selector-chosen select option').length;
+        } else {
+            count = $('#id_students option:selected').length;
+        }
+
+        var action = $('input[name="action"]:checked').val();
+
+        if (count === 0) {
+            alert('Please select at least one student.');
+            return false;
+        }
+
+        var actionText = action === 'pause' ? 'pause' : 'unpause';
+        if (!confirm('Are you sure you want to ' + actionText + ' ' + count + ' student' + (count === 1 ? '' : 's') + '?')) {
+            return false;
+        }
+
+        var formData = $(this).serialize();  // Get form data
+
+        $.ajax({
+            type: 'POST',
+            url: $(this).attr('action'),
+            data: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            success: function(response) {
+                alert(response.message);  // Handle success
+                location.reload();  // Reload the page to reflect changes
+            },
+            error: function(xhr, status, error) {
+                try {
+                    var response = JSON.parse(xhr.responseText);
+                    alert(response.message || 'An error occurred: ' + error);
+                } catch (e) {
+                    alert('An error occurred: ' + error);
+                }
+            }
+        });
+    });
+
+    // Add debugging console logs
+    console.log("Select element exists:", $('#id_students').length > 0);
+    console.log("Using Django SelectFilter2:", $('.selector-available').length > 0);
+});
+</script>
+
+<style>
+    .student-list-container {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 10px;
+    }
+    #id_students {
+        width: 100%;
+        height: auto !important;
+        min-height: 200px;
+    }
+    .custom-control-inline {
+        margin-right: 1.5rem;
+    }
+    .card {
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(0,0,0,.125);
+        border-radius: .25rem;
+    }
+    .card-header {
+        padding: .75rem 1.25rem;
+        background-color: rgba(0,0,0,.03);
+        border-bottom: 1px solid rgba(0,0,0,.125);
+    }
+    .card-body {
+        padding: 1.25rem;
+    }
+</style>
+{% endblock %}

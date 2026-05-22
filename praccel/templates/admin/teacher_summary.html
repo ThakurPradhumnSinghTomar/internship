@@ -1,0 +1,386 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" type="text/css" href="{% static 'admin/css/forms.css' %}">
+  <style>
+    /* Styling for sort button */
+    .sort-button {
+      background: none;
+      border: none;
+      color: #447e9b;
+      cursor: pointer;
+      padding: 0;
+      margin-left: 5px;
+      font-size: 16px;
+    }
+
+    /* Modal styling */
+    .sort-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background-color: #2d2d2d;
+      color: #e0e0e0;
+      padding: 20px;
+      border-radius: 5px;
+      width: 300px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+      border: 1px solid #444;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #444;
+      padding-bottom: 10px;
+    }
+
+    .close-button {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #e0e0e0;
+    }
+
+    .sort-option {
+      display: block;
+      margin: 10px 0;
+      color: #e0e0e0;
+    }
+
+    .sort-option input {
+      margin-right: 10px;
+      accent-color: #79aec8;
+    }
+
+    .modal-footer {
+      margin-top: 15px;
+      text-align: right;
+      border-top: 1px solid #444;
+      padding-top: 10px;
+    }
+
+    .apply-sort {
+      background-color: #79aec8;
+      color: #fff;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background-color 0.2s;
+    }
+
+    .apply-sort:hover {
+      background-color: #609ab6;
+    }
+
+    /* Table header styling for sticky headers */
+    table#result_list thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    table#result_list th {
+      background-color: #f8f8f8;  /* Light background for light mode */
+    }
+
+    /* For dark mode compatibility */
+    @media (prefers-color-scheme: dark) {
+      table#result_list th {
+        background-color: #333;  /* Dark background for dark mode */
+      }
+    }
+
+    /* Add back the th a styling that we replaced */
+    th a {
+      text-decoration: none;
+      color: #447e9b;
+      display: flex;
+      align-items: center;
+    }
+
+    th a:hover {
+      text-decoration: underline;
+    }
+  </style>
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Get all sort buttons
+      const sortButtons = document.querySelectorAll('.sort-button');
+      const modal = document.getElementById('sortModal');
+      const closeBtn = document.querySelector('.close-button');
+      const applyBtn = document.querySelector('.apply-sort');
+      const radioButtons = document.querySelectorAll('input[name="sort-direction"]');
+      const sortColumnInput = document.getElementById('sort-column');
+      const pendingCountContainer = document.getElementById('pending-count-container');
+
+      // Add click event to sort buttons
+      sortButtons.forEach(button => {
+        button.addEventListener('click', function(e) {
+          e.preventDefault();
+          const column = this.getAttribute('data-column');
+          sortColumnInput.value = column;
+
+          // Set default sort direction based on current state
+          const currentDirection = this.getAttribute('data-direction') || 'none';
+          if (currentDirection === 'asc') {
+            document.getElementById('sort-desc').checked = true;
+          } else {
+            document.getElementById('sort-asc').checked = true;
+          }
+
+          // Show pending count input only for 'pending' column
+          if (column === 'pending') {
+            pendingCountContainer.style.display = 'block';
+          } else {
+            pendingCountContainer.style.display = 'none';
+          }
+
+          // Display modal
+          modal.style.display = 'flex';
+        });
+      });
+
+      // Close modal when clicking the close button
+      closeBtn.addEventListener('click', function() {
+        modal.style.display = 'none';
+      });
+
+      // Close modal when clicking outside the modal content
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+          modal.style.display = 'none';
+        }
+      });
+
+      // Apply sort when clicking the Apply button
+      applyBtn.addEventListener('click', function() {
+        const column = sortColumnInput.value;
+        let direction = 'asc';
+
+        // Get selected direction
+        radioButtons.forEach(button => {
+          if (button.checked) {
+            direction = button.value;
+          }
+        });
+
+        // Build URL with sort parameters
+        let url = new URL(window.location.href);
+        let params = new URLSearchParams(url.search);
+
+        // Remove existing sort parameters
+        params.delete('sort');
+        params.delete('direction');
+
+        // Add new sort parameters
+        params.set('sort', column);
+        params.set('direction', direction);
+
+        if (column === 'pending') {
+          const pendingCount = document.getElementById('pending-count').value;
+          params.set('pending_count', pendingCount);
+        } else {
+          params.delete('pending_count');
+        }
+
+        // Redirect to the new URL
+        window.location.href = `${url.pathname}?${params.toString()}`;
+      });
+    });
+  </script>
+{% endblock %}
+
+{% block content %}
+<!-- Sort Modal -->
+<div id="sortModal" class="sort-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Sort Options</h3>
+      <button class="close-button">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="sort-column" value="">
+      <label class="sort-option">
+        <input type="radio" name="sort-direction" id="sort-asc" value="asc" checked>
+        Ascending
+      </label>
+      <label class="sort-option">
+        <input type="radio" name="sort-direction" id="sort-desc" value="desc">
+        Descending
+      </label>
+      <div id="pending-count-container" style="display: none; margin-top: 10px;">
+        <label class="pending-count">
+          <input type="number" name="pending-count-modal" id="pending-count">
+          Pending Assignment
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="apply-sort">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div class="submit-row" style="display: flex; justify-content: flex-end; margin-top: 10px;">
+  <form method="get" action="">
+    {% for key, value in request.GET.items %}
+      {% if key != 'download' %}
+        <input type="hidden" name="{{ key }}" value="{{ value }}">
+      {% endif %}
+    {% endfor %}
+    <input type="hidden" name="download" value="excel">
+    <input type="submit" value="Download as Excel" class="default">
+  </form>
+</div>
+
+<div id="content-main">
+  <!-- <h1>{{ title }}</h1> -->
+
+  <form method="get">
+    <fieldset class="module aligned">
+      {% for field in form %}
+        <div class="form-row">
+          <div>
+            {{ field.errors }}
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}
+            <div class="help">{{ field.help_text|safe }}</div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </fieldset>
+    <div class="submit-row">
+      <input type="submit" value="Generate" class="default">
+    </div>
+  </form>
+
+  {% if summary_data %}
+  <div class="results">
+    <table id="result_list">
+      <thead>
+        <tr>
+          <th scope="col">
+            Username ({{ total_users }})
+            <button class="sort-button" data-column="username" data-direction="{% if current_sort == 'username' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Student Name
+            <button class="sort-button" data-column="student_name" data-direction="{% if current_sort == 'student_name' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Actual Class
+            <button class="sort-button" data-column="actual_class" data-direction="{% if current_sort == 'actual_class' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Assigned
+            <button class="sort-button" data-column="assigned" data-direction="{% if current_sort == 'assigned' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Submitted
+            <button class="sort-button" data-column="submitted" data-direction="{% if current_sort == 'submitted' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Pending
+            <button class="sort-button" data-column="pending" data-direction="{% if current_sort == 'pending' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Textbook
+            <button class="sort-button" data-column="textbook" data-direction="{% if current_sort == 'textbook' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Passage
+            <button class="sort-button" data-column="passage" data-direction="{% if current_sort == 'passage' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            All Attempts Avg
+            <button class="sort-button" data-column="all_attempts_avg" data-direction="{% if current_sort == 'all_attempts_avg' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Latest Attempt Avg
+            <button class="sort-button" data-column="latest_attempt_avg" data-direction="{% if current_sort == 'latest_attempt_avg' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            Best Score Attempt Avg
+            <button class="sort-button" data-column="best_scores_avg" data-direction="{% if current_sort == 'best_scores_avg' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+          <th scope="col">
+            All Except Last Attempt Avg
+            <button class="sort-button" data-column="all_except_last_attempt_avg" data-direction="{% if current_sort == 'all_except_last_attempt_avg' %}{{ current_direction }}{% else %}none{% endif %}">
+              <i class="fa fa-sort"></i>⋮
+            </button>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in summary_data %}
+        <tr class="{% cycle 'row1' 'row2' %}">
+          <td>{{ item.username }}</td>
+          <td>{{ item.student_name }}</td>
+          <td>{{ item.actual_class }}</td>
+          <td>{{ item.assigned }}</td>
+          <td>{{ item.submitted }}</td>
+          <td>{{ item.pending }}</td>
+          <td>{{ item.textbook }}</td>
+          <td>{{ item.passage }}</td>
+          <td>{{ item.all_attempts_avg }}</td>
+          <td>{{ item.latest_attempt_avg }}</td>
+          <td>{{ item.best_scores_avg }}</td>
+          <td>{{ item.all_except_last_attempt_avg }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {% if form.is_valid %}
+    <p>No results found.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

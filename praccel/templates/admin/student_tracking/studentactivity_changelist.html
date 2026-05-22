@@ -1,0 +1,265 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  /* ... (keep most of your existing styles, they are good) ... */
+  /* Add styles for new tabs */
+  .chart-tabs {
+    display: flex;
+    border-bottom: 2px solid #dee2e6;
+    margin-bottom: 20px;
+  }
+  .chart-tabs button {
+    padding: 10px 18px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    color: #6c757d;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .chart-tabs button.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+  }
+  .data-table code {
+      background-color: #e9ecef;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.85em;
+  }
+</style>
+
+<div class="analytics-dashboard">
+  <div class="dashboard-header">
+    <h2>📊 Student Activity Analytics Dashboard</h2>
+    <p style="margin: 0; opacity: 0.9;">Insights based on the current filters.</p>
+  </div>
+
+  <div class="stats-summary">
+    <div class="stat-card"><h3>Total Events</h3><div class="stat-value">{{ total_events|default:0 }}</div></div>
+    <div class="stat-card"><h3>Active Users</h3><div class="stat-value">{{ active_users|default:0 }}</div></div>
+    <div class="stat-card"><h3>Passages Viewed</h3><div class="stat-value">{{ total_passages|default:0 }}</div></div>
+    <div class="stat-card"><h3>Words Clicked</h3><div class="stat-value">{{ total_word_clicks|default:0 }}</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>📈 Events by Type & Platform</h3>
+      <div class="chart-container"><canvas id="eventsPlatformChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>📅 Daily Activity by Platform</h3>
+      <div class="chart-container"><canvas id="dailyPlatformChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-tabs" id="usersTabs">
+        <button class="active" data-chart="users">Overall</button>
+        <button data-chart="users_website">Website</button>
+        <button data-chart="users_mobile">Mobile App</button>
+      </div>
+      <h3>👥 Top 10 Active Users</h3>
+      <div class="chart-container"><canvas id="usersChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-tabs" id="wordsTabs">
+        <button class="active" data-chart="words">Overall</button>
+        <button data-chart="words_website">Website</button>
+        <button data-chart="words_mobile">Mobile App</button>
+      </div>
+      <h3>🔤 Most Clicked Words (Top 15)</h3>
+      <div class="chart-container"><canvas id="wordsChart"></canvas></div>
+    </div>
+
+    <div class="chart-card full-width">
+      <h3>📖 Passage Engagement (Views vs. Clicks)</h3>
+      <div class="chart-container tall"><canvas id="passagesChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>🕐 Activity by Hour</h3>
+      <div class="chart-container"><canvas id="hourlyPlatformChart"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <h3>📆 Activity by Day of Week</h3>
+      <div class="chart-container"><canvas id="weekdayPlatformChart"></canvas></div>
+    </div>
+
+    <div class="chart-card full-width">
+      <h3>🔍 Passage → Word Click Details (Top 50)</h3>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Passage</th>
+              <th>Word</th>
+              <th>Total Clicks</th>
+              <th>Unique Users</th>
+              <th>Web Clicks</th>
+              <th>App Clicks</th>
+              <th>Last Clicked</th>
+            </tr>
+          </thead>
+          <tbody id="passageWordTable">
+            </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ block.super }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const data = {{ chart_data|safe }};
+
+  const commonOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: {
+        enabled: true,
+        backgroundColor: 'rgba(0,0,0,0.8)',
+        padding: 12,
+      }
+    },
+    scales: {
+      y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+      x: { grid: { display: false } }
+    }
+  };
+
+  // --- Chart Definitions ---
+
+  // 1. Events by Type & Platform (Grouped Bar)
+  new Chart(document.getElementById('eventsPlatformChart'), {
+    type: 'bar',
+    data: {
+      labels: data.event_platform.labels,
+      datasets: [
+        { label: 'Website', data: data.event_platform.website, backgroundColor: '#667eea', borderRadius: 4 },
+        { label: 'Mobile App', data: data.event_platform.mobile, backgroundColor: '#764ba2', borderRadius: 4 }
+      ]
+    },
+    options: commonOptions
+  });
+
+  // 2. Daily Activity by Platform (Line)
+  new Chart(document.getElementById('dailyPlatformChart'), {
+    type: 'line',
+    data: {
+      labels: data.daily_platform.labels,
+      datasets: [
+        { label: 'Website', data: data.daily_platform.website, borderColor: '#667eea', backgroundColor: 'rgba(102, 126, 234, 0.1)', fill: true, tension: 0.3 },
+        { label: 'Mobile App', data: data.daily_platform.mobile, borderColor: '#764ba2', backgroundColor: 'rgba(118, 75, 162, 0.1)', fill: true, tension: 0.3 }
+      ]
+    },
+    options: commonOptions
+  });
+
+  // 3. Passage Engagement (Stacked Bar)
+  new Chart(document.getElementById('passagesChart'), {
+    type: 'bar',
+    data: {
+      labels: data.passages.labels,
+      datasets: [
+        { label: 'Views', data: data.passages.views, backgroundColor: '#4facfe', borderRadius: 4 },
+        { label: 'Word Clicks', data: data.passages.clicks, backgroundColor: '#f093fb', borderRadius: 4 }
+      ]
+    },
+    options: { ...commonOptions, scales: { x: { stacked: true }, y: { stacked: true } } }
+  });
+
+  // 4. Hourly Activity by Platform (Line)
+  new Chart(document.getElementById('hourlyPlatformChart'), {
+    type: 'line',
+    data: {
+      labels: data.hourly_platform.labels,
+      datasets: [
+        { label: 'Website', data: data.hourly_platform.website, borderColor: '#fa709a', fill: false, tension: 0.3 },
+        { label: 'Mobile App', data: data.hourly_platform.mobile, borderColor: '#fee140', fill: false, tension: 0.3 }
+      ]
+    },
+    options: commonOptions
+  });
+
+  // 5. Day of Week by Platform (Bar)
+  new Chart(document.getElementById('weekdayPlatformChart'), {
+    type: 'bar',
+    data: {
+      labels: data.weekday_platform.labels,
+      datasets: [
+        { label: 'Website', data: data.weekday_platform.website, backgroundColor: '#43e97b', borderRadius: 4 },
+        { label: 'Mobile App', data: data.weekday_platform.mobile, backgroundColor: '#30cfd0', borderRadius: 4 }
+      ]
+    },
+    options: commonOptions
+  });
+
+  // --- Tabbed Charts ---
+  function createTabbedChart(canvasId, tabContainerId, chartType, dataKey, indexAxis = 'x') {
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    const chart = new Chart(ctx, {
+      type: chartType,
+      data: {
+        labels: data[dataKey].labels,
+        datasets: [{
+          label: 'Count',
+          data: data[dataKey].counts,
+          backgroundColor: '#667eea',
+          borderRadius: 6
+        }]
+      },
+      options: { ...commonOptions, indexAxis: indexAxis }
+    });
+
+    document.getElementById(tabContainerId).addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') {
+        const newKey = e.target.dataset.chart;
+        chart.data.labels = data[newKey].labels;
+        chart.data.datasets[0].data = data[newKey].counts;
+        chart.update();
+
+        // Update active tab style
+        document.querySelectorAll(`#${tabContainerId} button`).forEach(btn => btn.classList.remove('active'));
+        e.target.classList.add('active');
+      }
+    });
+  }
+
+  createTabbedChart('usersChart', 'usersTabs', 'bar', 'users', 'y');
+  createTabbedChart('wordsChart', 'wordsTabs', 'bar', 'words');
+
+
+  // --- Populate Passage-Word Table ---
+  const tableBody = document.getElementById('passageWordTable');
+  if (data.passage_word_details.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 20px;">No word click data found for the selected period.</td></tr>`;
+  } else {
+      data.passage_word_details.forEach(row => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${row.passage}</strong></td>
+            <td><code>${row.word}</code></td>
+            <td><strong>${row.clicks}</strong></td>
+            <td>${row.unique_users}</td>
+            <td>${row.website_clicks}</td>
+            <td>${row.mobile_clicks}</td>
+            <td>${row.last_clicked}</td>
+          `;
+          tableBody.appendChild(tr);
+      });
+  }
+});
+</script>
+{% endblock %}

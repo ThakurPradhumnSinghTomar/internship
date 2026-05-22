@@ -1,0 +1,93 @@
+/* Make headers feel more serious */
+.md-typeset h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.md-typeset h2 {
+  font-weight: 600;
+  margin-top: 2em;
+}
+
+/* Slightly tighter code blocks */
+.md-typeset pre {
+  border-radius: 8px;
+}
+
+/* Calm sidebar */
+.md-sidebar {
+  font-size: 0.9rem;
+}
+
+
+/* =========================
+   SIDEBAR SECTION HEADERS
+   ========================= */
+
+.md-nav__title {
+  color: #000 !important;       /* pure black */
+  font-weight: 800;             /* bold, confident */
+  font-size: 0.78rem;           /* slightly compact */
+  letter-spacing: 0.08em;       /* architectural feel */
+  text-transform: uppercase;
+  opacity: 1;                   /* remove faded look */
+  margin: 1.4rem 0 0.5rem;
+}
+
+/* Dark mode adjustment */
+[data-md-color-scheme="slate"] .md-nav__title {
+  color: #ffffff !important;    /* pure white in dark mode */
+}
+
+.md-nav__title::after {
+  content: "";
+  display: block;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.12;
+  margin-top: 6px;
+}
+
+/* =========================
+   SIDEBAR SECTION SEPARATION
+   ========================= */
+
+/* Section headers (Overview, Getting Started, etc.) */
+.md-nav__title {
+  margin-top: 1.6rem;
+  padding-bottom: 0.4rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+/* Divider line under section headers */
+.md-nav__title::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin-top: 6px;
+  background-color: var(--md-default-fg-color--lightest);
+}
+
+/* Space before first menu item of a section */
+.md-nav__item--section > .md-nav {
+  margin-top: 0.4rem;
+}
+
+/* =========================
+   MENU ITEM SPACING
+   ========================= */
+
+.md-nav__link {
+  padding: 6px 10px;
+  margin: 2px 6px;
+  border-radius: 6px;
+}
+
+/* Hover remains subtle */
+.md-nav__link:hover {
+  background-color: var(--md-accent-fg-color--transparent);
+}
+

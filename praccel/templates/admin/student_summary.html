@@ -1,0 +1,231 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{{ title }}</h2>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>Search Filters</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="form">
+                <div class="row">
+                    <div class="col-md-3 form-group">
+                        {{ form.student_username.label_tag }}
+                        {{ form.student_username }}
+                        {% if form.student_username.errors %}
+                            <div class="text-danger">{{ form.student_username.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-2 form-group">
+                        {{ form.start_date.label_tag }}
+                        {{ form.start_date }}
+                        {% if form.start_date.errors %}
+                            <div class="text-danger">{{ form.start_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-2 form-group">
+                        {{ form.end_date.label_tag }}
+                        {{ form.end_date }}
+                        {% if form.end_date.errors %}
+                            <div class="text-danger">{{ form.end_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-2 form-group">
+                        {{ form.assignment_type.label_tag }}
+                        {{ form.assignment_type }}
+                        {% if form.assignment_type.errors %}
+                            <div class="text-danger">{{ form.assignment_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-2 form-group">
+                        {{ form.is_submitted.label_tag }}
+                        {{ form.is_submitted }}
+                        {% if form.is_submitted.errors %}
+                            <div class="text-danger">{{ form.is_submitted.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        {% if assignment_data %}
+                            <button type="submit" name="download" value="excel" class="btn btn-success ml-2">
+                                <i class="fas fa-file-excel mr-1"></i> Export to Excel
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if student_name %}
+    <h4>Student: {{ student_name }}</h4>
+    {% endif %}
+
+    {% if assignment_data %}
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5>Assignment Summary ({{ total_assignments }} assignments)</h5>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=assignment_id&direction={{ next_direction }}" class="text-dark">
+                                    ID
+                                    {% if current_sort == 'assignment_id' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=given_date&direction={{ next_direction }}" class="text-dark">
+                                    Given Date
+                                    {% if current_sort == 'given_date' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=due_date&direction={{ next_direction }}" class="text-dark">
+                                    Due Date
+                                    {% if current_sort == 'due_date' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=type&direction={{ next_direction }}" class="text-dark">
+                                    Type
+                                    {% if current_sort == 'type' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=title&direction={{ next_direction }}" class="text-dark">
+                                    Title
+                                    {% if current_sort == 'title' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=teacher&direction={{ next_direction }}" class="text-dark">
+                                    Teacher
+                                    {% if current_sort == 'teacher' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=total_attempts&direction={{ next_direction }}" class="text-dark">
+                                    Attempts
+                                    {% if current_sort == 'total_attempts' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=submitted_attempts&direction={{ next_direction }}" class="text-dark">
+                                    Submitted
+                                    {% if current_sort == 'submitted_attempts' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=best_score&direction={{ next_direction }}" class="text-dark">
+                                    Best Score
+                                    {% if current_sort == 'best_score' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=avg_score&direction={{ next_direction }}" class="text-dark">
+                                    Avg Score
+                                    {% if current_sort == 'avg_score' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=latest_score&direction={{ next_direction }}" class="text-dark">
+                                    Latest Score
+                                    {% if current_sort == 'latest_score' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=latest_score&direction={{ next_direction }}" class="text-dark">
+                                    All Score Except Last Avg
+                                    {% if current_sort == 'latest_score' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=status&direction={{ next_direction }}" class="text-dark">
+                                    Status
+                                    {% if current_sort == 'status' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                            <th>
+                                <a href="?{{ request.GET.urlencode }}&sort=last_attempt&direction={{ next_direction }}" class="text-dark">
+                                    Last Attempt
+                                    {% if current_sort == 'last_attempt' %}
+                                        <i class="fas fa-sort-{{ current_direction }}"></i>
+                                    {% endif %}
+                                </a>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in assignment_data %}
+                        <tr>
+                            <td>{{ item.assignment_id }}</td>
+                            <td>{{ item.given_date|date:"Y-m-d" }}</td>
+                            <td>{{ item.due_date|date:"Y-m-d" }}</td>
+                            <td>{{ item.type|title }}</td>
+                            <td>{{ item.title }}</td>
+                            <td>{{ item.teacher }}</td>
+                            <td>{{ item.total_attempts }}</td>
+                            <td>{{ item.submitted_attempts }}</td>
+                            <td>{{ item.best_score|default:"-" }}</td>
+                            <td>{{ item.avg_score|default:"-" }}</td>
+                            <td>{{ item.latest_score|default:"-" }}</td>
+                            <td>{{ item.all_score_except_last_avg|default:"-" }}</td>
+                            <td>
+                                {% if item.status == "Submitted" %}
+                                <span class="badge badge-success">{{ item.status }}</span>
+                                {% else %}
+                                <span class="badge badge-danger">{{ item.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.last_attempt|date:"Y-m-d H:i"|default:"-" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% elif form.is_valid %}
+    <div class="alert alert-info">
+        No assignments found for the selected criteria.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

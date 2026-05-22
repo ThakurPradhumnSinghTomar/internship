@@ -1,0 +1,94 @@
+site_name: Praccel Backend Docs
+site_description: Comprehensive documentation for the Praccel Django backend.
+repo_url: https://github.com/palerutech/praccel-backend-new
+
+theme:
+  name: material
+
+  font:
+    text: Inter
+    code: JetBrains Mono
+
+  palette:
+  - scheme: default
+    primary: deep blue
+    accent: teal
+    toggle:
+      icon: material/weather-night
+      name: Switch to dark mode
+
+  - scheme: slate
+    primary: deep blue
+    accent: lime
+    toggle:
+      icon: material/weather-sunny
+      name: Switch to light mode
+
+  features:
+  - navigation.instant
+  - navigation.instant.progress # loading bar (feels premium)
+  - navigation.tracking
+
+  # ---- VERTICAL SIDEBAR (SMART MODE) ----
+  - navigation.sections
+  - navigation.prune # hides unrelated sections
+  - navigation.expand
+
+  - search.highlight
+  - search.share
+  - content.code.copy
+  - toc.integrate
+
+  icon:
+    repo: fontawesome/brands/github
+
+extra:
+  social:
+  - icon: fontawesome/brands/github
+    link: https://github.com/palerutech/praccel-backend-new
+  generator: false
+  version:
+    provider: mike
+
+plugins:
+- search
+- awesome-pages
+- mkdocstrings:
+    handlers:
+      python:
+        paths:
+        - praccel
+        - config
+- autorefs
+
+markdown_extensions:
+- pymdownx.superfences:
+    custom_fences:
+    - name: mermaid
+      class: mermaid
+      format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+- Overview: index.md
+
+- Getting Started:
+  - Environment Variables: config/env.md
+  - Project Architecture: config/architecture.md
+
+- Applications:
+  - Users: apps/users.md
+  - Assignment: apps/assignment.md
+  - Classroom: apps/classroom.md
+  - Core: apps/core.md
+  - School: apps/school.md
+
+- API Reference:
+  - Users API: api/users.md
+  - Assignment API: api/assignment.md
+
+- Contributing: contributing.md
+
+- Deployment:
+  - Production: depyloyment/production.md
+
+extra_css:
+- stylesheets/extra.css

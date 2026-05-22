@@ -1,0 +1,56 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+    <script>
+        async function downloadAllAudios(audioData) {
+            const total = audioData.length;
+            let completed = 0;
+
+            // Get the progress element
+            const progressEl = document.getElementById('progress');
+
+            for (const audio of audioData) {
+                try {
+                    progressEl.textContent = `Downloading ${completed + 1} of ${total}: ${audio.filename}`;
+
+                    const response = await fetch(audio.url);
+                    const blob = await response.blob();
+                    const a = document.createElement('a');
+                    a.href = window.URL.createObjectURL(blob);
+                    a.download = audio.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(a.href);
+
+                    completed++;
+                    // Add small delay between downloads
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                } catch (error) {
+                    console.error(`Error downloading ${audio.filename}:`, error);
+                }
+            }
+            progressEl.textContent = 'All downloads completed!';
+        }
+
+        // Parse the audio data that was passed from the view
+        const audioData = JSON.parse('{{ audio_data|escapejs }}');
+        // Start the download process
+        document.addEventListener('DOMContentLoaded', function() {
+            downloadAllAudios(audioData);
+        });
+    </script>
+
+    <div style="margin: 20px 0;">
+        <p id="progress">Initializing downloads...</p>
+        <p><a href="{% url 'admin:assignment_wordcontentvoicemakeraudios_changelist' %}"
+              class="button"
+              style="text-decoration: none; padding: 5px 10px;
+                     background: var(--button-bg); color: var(--button-fg);
+                     border-radius: 4px;">
+            Return to list
+        </a></p>
+    </div>
+</div>
+{% endblock %}

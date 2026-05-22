@@ -1,0 +1,23 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block content %}
+  <div id="content-main">
+    <div class="module" id="custom-tools-module">
+      <h2>{% trans 'Bulk Operations' %}</h2>
+      <ul>
+        <li><a href="{% url 'admin:bulk_pause_students' %}">{% trans 'Bulk Pause/Unpause Students' %}</a></li>
+      </ul>
+    </div>
+
+    <div class="module" id="reports-module">
+      <h2>{% trans 'Reports' %}</h2>
+      <ul>
+        <li><a href="{% url 'admin:teacher_submission_summary' %}">{% trans 'Teacher Submission Summary' %}</a></li>
+        <li><a href="{% url 'admin:student_assignment_summary' %}">{% trans 'Student Assignment Summary' %}</a></li>
+      </ul>
+    </div>
+
+    {{ block.super }}
+  </div>
+{% endblock %}

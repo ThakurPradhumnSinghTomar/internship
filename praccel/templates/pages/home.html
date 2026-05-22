@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <div class="row" style="width: 100%; margin: auto; margin-top:0;height: 100%">
+    <div class="col-lg-5 col-sm-12">
+      <h1 class="changesize" style="
+          color: rgb(0, 123, 255);
+          text-align: center;
+          font-weight: 700;
+          margin: 40% 0 0 0;
+          font-size: 5vw;
+        ">
+        <img src="{% static 'images/logo.png' %}" alt="Praccel" style="width:470px;cursor: pointer;" />
+        <br/>
+        Read Aloud app
+      </h1>
+    </div>
+    <div class="col-lg-7 col-sm-12">
+      <img src="{% static 'images/website-v1-06.png' %}" alt="Start Learning" style="width: 100%;margin-top: 7%;"/>
+    </div>
+  </div>
+
+  <br><br>
+
+  <section class="section1" style="background-color: rgba(241, 241, 241, 0.534);">
+    <a id="Support">
+      <div class="container">
+        <div class="row justify-content-center text-center mb-5">
+          <div class="col-md-5" data-aos="">
+            <br>
+            <h3 class="section-heading1">SUPPORTED BY</h3>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: center;align-items: center; flex-wrap: wrap;">
+          <div style="flex: 1; padding: 10px; display: flex; justify-content: center; align-items: center;">
+            <img src="{% static 'images/dst-logo.jpg' %}" style="width: 200px; height: 200px;">
+          </div>
+          <div style="flex: 1; padding: 10px; display: flex; justify-content: center; align-items: center;">
+            <img src="{% static 'images/iimc.jpg' %}" style="width: 200px; height: 200px;">
+          </div>
+          <div style="flex: 1; padding: 10px; display: flex; justify-content: center; align-items: center;">
+            <img src="{% static 'images/meity.jpg' %}" style="width: 200px; height: 200px;">
+          </div>
+          <div style="flex: 1; padding: 10px; display: flex; justify-content: center; align-items: center;">
+            <img src="{% static 'images/jss-logo.jpg' %}" style="width: 200px; height: 200px;">
+          </div>
+        </div>
+      </div>
+    </a>
+  </section>
+
+  <br><br><br>
+{% endblock content %}

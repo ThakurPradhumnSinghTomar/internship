@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}{{ flatpage.title }}{% endblock title %}
+
+{% block content %}
+  <div style="margin-left: 50px; margin-right: 50px;">
+    {{ flatpage.content|safe }}
+  </div>
+{% endblock content %}
